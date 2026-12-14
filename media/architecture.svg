@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .t { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .s { font-size: 12px; fill: #334155; }
+      .h { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .n { font-size: 11px; fill: #64748b; }
+      .ln { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    </style>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+
+  <!-- ===== 1. Runtime pipeline ===== -->
+  <text x="30" y="40" class="h">1 · On-board pipeline (runs on a CPU, no GPU)</text>
+  <g>
+    <rect x="30" y="62" width="160" height="96" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="110" y="92" text-anchor="middle" class="t">Drone camera</text>
+    <text x="110" y="114" text-anchor="middle" class="s">RGB video, 640×512</text>
+    <text x="110" y="132" text-anchor="middle" class="s">night, noise, blur</text>
+    <text x="110" y="150" text-anchor="middle" class="n">objects 7–12 px</text>
+
+    <rect x="222" y="62" width="150" height="96" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="297" y="92" text-anchor="middle" class="t">Pre-process</text>
+    <text x="297" y="114" text-anchor="middle" class="s">letterbox, ÷255</text>
+    <text x="297" y="132" text-anchor="middle" class="n">0.2 ms (C++)</text>
+
+    <rect x="404" y="62" width="200" height="96" rx="10" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="504" y="92" text-anchor="middle" class="t">Detector</text>
+    <text x="504" y="114" text-anchor="middle" class="s">YOLO11s · 9.4 M params</text>
+    <text x="504" y="132" text-anchor="middle" class="s">INT8 ONNX · 10.2 MB</text>
+    <text x="504" y="150" text-anchor="middle" class="n">ONNX Runtime, CPU</text>
+
+    <rect x="636" y="62" width="150" height="96" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="711" y="92" text-anchor="middle" class="t">Decode + NMS</text>
+    <text x="711" y="114" text-anchor="middle" class="s">boxes, 9 classes,</text>
+    <text x="711" y="132" text-anchor="middle" class="s">confidence</text>
+    <text x="711" y="150" text-anchor="middle" class="n">0.06 ms (C++)</text>
+
+    <rect x="818" y="62" width="170" height="96" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="903" y="92" text-anchor="middle" class="t">Tracker</text>
+    <text x="903" y="114" text-anchor="middle" class="s">BoT-SORT + camera</text>
+    <text x="903" y="132" text-anchor="middle" class="s">motion compensation</text>
+    <text x="903" y="150" text-anchor="middle" class="n">NWD association (tiny boxes)</text>
+
+    <rect x="1020" y="62" width="150" height="96" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="1095" y="92" text-anchor="middle" class="t">ROS 2 node</text>
+    <text x="1095" y="114" text-anchor="middle" class="s">Detection2DArray</text>
+    <text x="1095" y="132" text-anchor="middle" class="s">class + confidence</text>
+    <text x="1095" y="150" text-anchor="middle" class="n">C++17 detector, Docker</text>
+
+    <path d="M190,110 L220,110" class="ln"/>
+    <path d="M372,110 L402,110" class="ln"/>
+    <path d="M604,110 L634,110" class="ln"/>
+    <path d="M786,110 L816,110" class="ln"/>
+    <path d="M988,110 L1018,110" class="ln"/>
+  </g>
+  <text x="30" y="182" class="s">End to end ≈ 26–28 ms per frame on a MacBook Air M4 CPU (INT8, 4 threads, detector + tracker, Python).</text>
+  <text x="30" y="200" class="s">The C++ / ROS 2 node runs the detector and matches Python on 7,038 of 7,039 boxes; tracking is still Python.</text>
+
+  <!-- ===== 2. Detector architecture ===== -->
+  <text x="30" y="236" class="h">2 · Detector architecture (YOLO11s, one-stage, anchor-free)</text>
+
+  <!-- input -->
+  <rect x="30" y="262" width="110" height="300" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="85" y="400" text-anchor="middle" class="t">Input</text>
+  <text x="85" y="422" text-anchor="middle" class="s">3×512×640</text>
+
+  <!-- backbone -->
+  <rect x="170" y="262" width="260" height="300" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="300" y="286" text-anchor="middle" class="t">Backbone</text>
+  <text x="300" y="306" text-anchor="middle" class="n">COCO-pretrained, fine-tuned</text>
+  <rect x="190" y="320" width="220" height="34" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="300" y="342" text-anchor="middle" class="s">Conv stem ×2 (stride 4)</text>
+  <rect x="190" y="364" width="220" height="34" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="300" y="386" text-anchor="middle" class="s">C3k2 → P3 · stride 8 · 80×64</text>
+  <rect x="190" y="408" width="220" height="34" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="300" y="430" text-anchor="middle" class="s">C3k2 → P4 · stride 16 · 40×32</text>
+  <rect x="190" y="452" width="220" height="34" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="300" y="474" text-anchor="middle" class="s">C3k2 → P5 · stride 32 · 20×16</text>
+  <rect x="190" y="496" width="220" height="50" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="300" y="516" text-anchor="middle" class="s">SPPF (multi-scale pooling)</text>
+  <text x="300" y="534" text-anchor="middle" class="s">C2PSA (attention)</text>
+
+  <!-- neck -->
+  <rect x="460" y="262" width="250" height="300" rx="10" fill="#f5f3ff" stroke="#8b5cf6"/>
+  <text x="585" y="286" text-anchor="middle" class="t">Neck: FPN + PAN</text>
+  <text x="585" y="306" text-anchor="middle" class="n">fuses fine detail with context</text>
+  <rect x="480" y="330" width="210" height="60" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="585" y="354" text-anchor="middle" class="s">top-down: upsample + concat</text>
+  <text x="585" y="374" text-anchor="middle" class="s">+ C3k2 (P5 → P4 → P3)</text>
+  <rect x="480" y="410" width="210" height="60" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="585" y="434" text-anchor="middle" class="s">bottom-up: stride-2 conv</text>
+  <text x="585" y="454" text-anchor="middle" class="s">+ concat + C3k2 (P3 → P5)</text>
+  <text x="585" y="500" text-anchor="middle" class="s">P3 carries the 7–12 px objects:</text>
+  <text x="585" y="518" text-anchor="middle" class="s">one 8-px cell ≈ one object</text>
+
+  <!-- head -->
+  <rect x="740" y="262" width="210" height="300" rx="10" fill="#fff7ed" stroke="#f97316"/>
+  <text x="845" y="286" text-anchor="middle" class="t">Detect head ×3</text>
+  <text x="845" y="306" text-anchor="middle" class="n">decoupled, anchor-free</text>
+  <rect x="760" y="330" width="170" height="70" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="845" y="354" text-anchor="middle" class="s">box branch</text>
+  <text x="845" y="374" text-anchor="middle" class="s">4 sides × 16-bin DFL</text>
+  <text x="845" y="392" text-anchor="middle" class="n">(distribution focal loss)</text>
+  <rect x="760" y="416" width="170" height="70" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="845" y="440" text-anchor="middle" class="s">class branch</text>
+  <text x="845" y="460" text-anchor="middle" class="s">9 sigmoid scores</text>
+  <text x="845" y="478" text-anchor="middle" class="n">car … ship, plane, drone</text>
+  <text x="845" y="520" text-anchor="middle" class="s">6,720 candidate</text>
+  <text x="845" y="538" text-anchor="middle" class="s">positions per frame</text>
+
+  <!-- output -->
+  <rect x="980" y="262" width="190" height="300" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="1075" y="390" text-anchor="middle" class="t">Boxes + class</text>
+  <text x="1075" y="410" text-anchor="middle" class="t">+ confidence</text>
+  <text x="1075" y="436" text-anchor="middle" class="s">"two_wheeler 0.63"</text>
+
+  <path d="M140,412 L168,412" class="ln"/>
+  <path d="M430,412 L458,412" class="ln"/>
+  <path d="M710,412 L738,412" class="ln"/>
+  <path d="M950,412 L978,412" class="ln"/>
+
+  <!-- ===== 3. Training ===== -->
+  <text x="30" y="608" class="h">3 · Training (SLURM GPU cluster, V100)</text>
+  <rect x="30" y="626" width="270" height="110" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="44" y="650" class="t">Three public datasets</text>
+  <text x="44" y="672" class="s">RGBT-Tiny (ships, planes, drones,</text>
+  <text x="44" y="690" class="s">cyclists), DroneVehicle, VisDrone</text>
+  <text x="44" y="712" class="s">mapped to one 9-class taxonomy</text>
+
+  <rect x="320" y="626" width="270" height="110" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="334" y="650" class="t">Realistic night degradation</text>
+  <text x="334" y="672" class="s">darkening in linear light, blur,</text>
+  <text x="334" y="690" class="s">Poisson–Gaussian sensor noise,</text>
+  <text x="334" y="712" class="s">JPEG; real night kept for testing</text>
+
+  <rect x="610" y="626" width="270" height="110" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="624" y="650" class="t">Masked multi-source loss</text>
+  <text x="624" y="672" class="s">each dataset only trains the classes</text>
+  <text x="624" y="690" class="s">it labels, so unlabelled bikes in</text>
+  <text x="624" y="712" class="s">one dataset are not "background"</text>
+
+  <rect x="900" y="626" width="270" height="110" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="914" y="650" class="t">Then: compress + verify</text>
+  <text x="914" y="672" class="s">ONNX → static INT8 (QDQ), 3.7×</text>
+  <text x="914" y="690" class="s">smaller, −0.4 AP50; 3-fold sequence</text>
+  <text x="914" y="712" class="s">cross-validation for model choices</text>
+</svg>
